@@ -89,7 +89,6 @@ static bool xLightsIsListening(const std::string& url)
 {
     CurlManager::SyncRequestOptions options;
     options.timeoutSeconds = 5;
-    options.disableSSLVerification = true;
     bool connected = false;
     options.connected = &connected;
     return CurlManager::INSTANCE.doRequest(url, options) != "" || connected;
