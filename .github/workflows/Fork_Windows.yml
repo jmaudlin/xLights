@@ -6,6 +6,10 @@ name: Fork Windows Build
 on:
   push:
     branches: [ fork/main ]
+    paths-ignore:
+      - '.github/**'
+      - 'ci_scripts/fork_*'
+      - '**.md'
   workflow_dispatch:
 
 permissions:
@@ -111,14 +115,6 @@ jobs:
       shell: cmd
       run: cmake --build build-tests --target xlights_unit_tests --parallel 4
 
-    # Against real sites, so this is the check of the Windows certificate store.
-    - name: Certificate checks
-      shell: bash
-      run: |
-        T=$(find build-tests -name xlights_unit_tests.exe | head -1)
-        "$T" "[.network]" -s
-
     - name: Unit tests
-      if: ${{ !cancelled() }}
       shell: bash
       run: ctest --test-dir build-tests/tests/unit --output-on-failure -j 4 --timeout 300

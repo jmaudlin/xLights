@@ -1,0 +1,49 @@
+name: Fork Certificate Check
+
+on:
+  push:
+    branches: [ fork/main ]
+    paths:
+      - 'src-core/utils/CurlManager.*'
+      - 'src-core/utils/ip_utils.*'
+      - 'ci_scripts/fork_certificate_check.cpp'
+      - 'ci_scripts/deps_version.txt'
+      - '.github/workflows/Fork_Certificates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    - name: Stage the dependency bundle
+      shell: pwsh
+      run: powershell -NoProfile -ExecutionPolicy Bypass -File ci_scripts\fetch_dependencies.ps1
+
+    - name: Build
+      shell: pwsh
+      run: |
+        $lib = Get-ChildItem -Recurse -Filter libcurl.lib | Where-Object FullName -notmatch 'dbg|debug' | Select-Object -First 1
+        $inc = Get-ChildItem -Recurse -Filter curl.h | Where-Object { $_.Directory.Name -eq 'curl' } | Select-Object -First 1
+        Write-Host "lib $($lib.FullName)`ninclude $($inc.Directory.Parent.FullName)"
+        cl /nologo /std:c++20 /EHsc /MD /O1 /utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0602 `
+          /Isrc-core /Isrc-core\utils /Idependencies /Idependencies\spdlog\include "/I$($inc.Directory.Parent.FullName)" `
+          ci_scripts\fork_certificate_check.cpp src-core\utils\CurlManager.cpp src-core\utils\ip_utils.cpp src-core\utils\string_utils.cpp `
+          /Fe:certcheck.exe /link $lib.FullName ws2_32.lib iphlpapi.lib psapi.lib
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        Copy-Item bin64\libcurl.dll .
+
+    - name: Run
+      shell: cmd
+      run: certcheck.exe
