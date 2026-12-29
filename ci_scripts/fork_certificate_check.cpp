@@ -8,8 +8,10 @@
 #include <spdlog/sinks/null_sink.h>
 #include <spdlog/spdlog.h>
 
+#include <chrono>
 #include <cstdio>
 #include <string>
+#include <thread>
 
 // JobPool, which ip_utils needs, calls these. Nothing here starts a job.
 void AppCallbacks::HandleUnhandledException() {}
@@ -23,7 +25,16 @@ static void Check(const char* url, bool wantTrusted)
 {
     int rc = 0;
     std::string error;
-    CurlManager::HTTPSPost(url, "{}", "", "", "JSON", 30, {}, &rc, &error);
+    // The test sites are often slow to answer, and a timeout proves nothing.
+    for (int attempt = 0; attempt < 12; ++attempt) {
+        rc = 0;
+        error.clear();
+        CurlManager::HTTPSPost(url, "{}", "", "", "JSON", 30, {}, &rc, &error);
+        if (error.find("timed out") == std::string::npos) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(3));
+    }
     const bool certificateError = error.find("certificate") != std::string::npos || error.find("SEC_E_") != std::string::npos || error.find("CERT_E_") != std::string::npos;
     const bool downloaded = CurlManager::HTTPSGetFile(url, "fork_certificate_check.tmp", "", "", 30);
     const bool ok = wantTrusted ? (rc > 0 && error.empty() && downloaded) : (rc == 0 && certificateError && !downloaded);
