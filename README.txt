@@ -17,6 +17,7 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
                                  that save failed
     -change (jmaudlin)           Fork: the title bar says so, the update check looks at the fork's own releases, and crash
                                  reports are saved on this computer but not sent
+    -bug (jmaudlin)              Sending a crash report without an internet connection crashed the crash reporter
     -bug (philogical)            Blur 2, and other even Blur values on narrow buffers, no longer
                                  shifts the image right and up, so those render differently (#7446)
 
