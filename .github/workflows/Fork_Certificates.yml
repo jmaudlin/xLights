@@ -38,8 +38,8 @@ jobs:
         $inc = Get-ChildItem -Recurse -Filter curl.h | Where-Object { $_.Directory.Name -eq 'curl' } | Select-Object -First 1
         Write-Host "lib $($lib.FullName)`ninclude $($inc.Directory.Parent.FullName)"
         cl /nologo /std:c++20 /EHsc /MD /O1 /utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0602 `
-          /Isrc-core /Isrc-core\utils /Idependencies /Idependencies\spdlog\include "/I$($inc.Directory.Parent.FullName)" `
-          ci_scripts\fork_certificate_check.cpp src-core\utils\CurlManager.cpp src-core\utils\ip_utils.cpp src-core\utils\string_utils.cpp `
+          /Iinclude /Isrc-core /Isrc-core\utils /Idependencies /Idependencies\spdlog\include "/I$($inc.Directory.Parent.FullName)" `
+          ci_scripts\fork_certificate_check.cpp src-core\utils\CurlManager.cpp src-core\utils\ip_utils.cpp src-core\utils\string_utils.cpp src-core\utils\JobPool.cpp `
           /Fe:certcheck.exe /link $lib.FullName ws2_32.lib iphlpapi.lib psapi.lib
         if ($LASTEXITCODE -ne 0) { exit 1 }
         Copy-Item bin64\libcurl.dll .
