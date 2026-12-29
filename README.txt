@@ -13,6 +13,8 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
 2026.25  December ??, 2026
     -bug (jmaudlin)              Update, script and plugin downloads and AI services accepted any HTTPS certificate. They are now
                                  checked, except for controllers and other devices on the local network
+    -bug (jmaudlin)              Saving an old .xml sequence deleted it before the new .xsq was written, so it was lost if
+                                 that save failed
     -bug (philogical)            Blur 2, and other even Blur values on narrow buffers, no longer
                                  shifts the image right and up, so those render differently (#7446)
 
@@ -11175,7 +11177,6 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
    -- In 4.0 we do not have the "Create Random Effects" button, that will come out in XL 4.1
 
 
-============================================== xLights 3.6.x =========================================================================
 
 3.6.15 Dec 25, 2014
    -enh (dkulp) Modify F3 so that effects like morph can try to work.

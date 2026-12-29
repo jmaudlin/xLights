@@ -2815,9 +2815,9 @@ bool xLightsFrame::SaveSequence()
     EnableSequenceControls(false);
     wxStopWatch sw; // start a stopwatch timer
 
+    std::string oldXmlPath;
     if (wxString(CurrentSeqXmlFile->GetExt()).Lower() == "xml") {
-        // Remove the old xml file as we are about to save it as an xsq
-        wxRemoveFile(CurrentSeqXmlFile->GetFullPath());
+        oldXmlPath = CurrentSeqXmlFile->GetFullPath();
         CurrentSeqXmlFile->SetExt("xsq");
     } else if (wxString(CurrentSeqXmlFile->GetExt()).Lower() == "xbkp") {
         CurrentSeqXmlFile->SetExt("xsq");
@@ -2842,7 +2842,14 @@ bool xLightsFrame::SaveSequence()
         wxMessageDialog msgDlg(this, "Error Saving Sequence to " + CurrentSeqXmlFile->GetFullPath(),
                                "Error Saving Sequence", wxOK | wxCENTRE);
         msgDlg.ShowModal();
+        if (!oldXmlPath.empty()) {
+            CurrentSeqXmlFile->SetFullPath(oldXmlPath);
+        }
     } else {
+        if (!oldXmlPath.empty()) {
+            // The xsq replaces it, so it can only go once the xsq is on disk
+            wxRemoveFile(oldXmlPath);
+        }
         ShowAutosave::RemoveIfMine(ShowAutosave::SequenceAutosavePath(CurrentSeqXmlFile->GetFullPath()));
     }
     spdlog::info("XSQ file done.");
