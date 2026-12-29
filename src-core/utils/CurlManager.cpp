@@ -14,6 +14,7 @@
 
 
 #include "xLightsVersion.h"
+#include "ip_utils.h"
 #include "string_utils.h"
 
 static std::string resolveContentType(const std::string& type)
@@ -31,6 +32,38 @@ static std::string resolveContentType(const std::string& type)
     return "application/x-www-form-urlencoded";
 }
 
+bool CurlManager::IsLocalNetworkUrl(const std::string& url)
+{
+    // Parse with curl so the host checked is the host it connects to.
+    CURLU* u = curl_url();
+    if (u == nullptr) {
+        return false;
+    }
+    std::string host;
+    char* h = nullptr;
+    if (curl_url_set(u, CURLUPART_URL, url.c_str(), CURLU_GUESS_SCHEME) == CURLUE_OK &&
+        curl_url_get(u, CURLUPART_HOST, &h, 0) == CURLUE_OK && h != nullptr) {
+        host = h;
+    }
+    curl_free(h);
+    curl_url_cleanup(u);
+    return ip_utils::IsLocalNetworkHost(host);
+}
+
+static void setCertificateChecks(CURL* curl, const std::string& url)
+{
+    // Controllers and other devices on the local network can only have
+    // self-signed certificates. Everything else has to prove who it is.
+    if (CurlManager::IsLocalNetworkUrl(url)) {
+        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    }
+#ifdef _WIN32
+    // Without this Schannel fails the connection when the certificate's
+    // revocation server can't be reached.
+    curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, (long)CURLSSLOPT_REVOKE_BEST_EFFORT);
+#endif
+}
 
 std::string CurlManager::HTTPSPost(const std::string& url, const std::string& body, const std::string& user, const std::string& password, const std::string& contentType, int timeout, const std::vector<std::pair<std::string, std::string>>& customHeaders, int* responseCode, std::string* error)
 {
@@ -41,7 +74,6 @@ std::string CurlManager::HTTPSPost(const std::string& url, const std::string& bo
     options.username = user;
     options.password = password;
     options.timeoutSeconds = timeout;
-    options.disableSSLVerification = true;
     options.responseCode = responseCode;
     options.error = error;
     for (const auto& it : customHeaders) {
@@ -83,8 +115,7 @@ std::string CurlManager::HTTPSPost(const std::string& url, const std::vector<Var
     curl_easy_setopt(curl, CURLOPT_MIMEPOST, form);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeout);
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    setCertificateChecks(curl, url);
 
     std::string buffer;
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, +[](void* ptr, size_t size, size_t nmemb, void* userdata) {
@@ -117,7 +148,6 @@ std::string CurlManager::HTTPSDelete(const std::string& url, const std::string& 
     options.username = user;
     options.password = password;
     options.timeoutSeconds = timeout;
-    options.disableSSLVerification = true;
     options.responseCode = responseCode;
     for (const auto& it : customHeaders) {
         options.headers.push_back(it.first + ": " + it.second);
@@ -132,7 +162,6 @@ std::string CurlManager::HTTPSGet(const std::string& s, const std::string& user,
     options.username = user;
     options.password = password;
     options.timeoutSeconds = timeout;
-    options.disableSSLVerification = true;
     options.responseCode = responseCode;
     options.quiet = quiet;
     options.error = error;
@@ -259,14 +288,7 @@ CURL* CurlManager::createCurl(const std::string& fullUrl, CurlPrivateData** cpd,
         *cpd = data;
     }
 
-#ifdef _WIN32
-    if (StartsWith(fullUrl, "https")) {
-        // FIXME - curl on Windows is broken... Likely need to update to a newer version or one with  proper
-        // options compiled in.  Alternatively, drop support for Windows 8 and use curl provided by Win 10/11
-        curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 0L);
-        curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 0L);
-    }
-#endif
+    setCertificateChecks(c, fullUrl);
     
     return c;
 }
@@ -371,11 +393,6 @@ std::string CurlManager::doRequest(const std::string& furl, const SyncRequestOpt
         std::string sAuth = options.username + ":" + options.password;
         curl_easy_setopt(curl, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
         curl_easy_setopt(curl, CURLOPT_USERPWD, sAuth.c_str());
-    }
-
-    if (options.disableSSLVerification) {
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
     }
 
     struct curl_slist* headerlist = nullptr;
@@ -527,8 +544,6 @@ bool CurlManager::doGetFile(const std::string& url,
     }
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1024L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 50L);
     curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
@@ -753,6 +768,7 @@ bool CurlManager::doUploadFile(const std::string& url,
 
     char error[1024] = { 0 };
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    setCertificateChecks(curl, url);
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, &error);
     if (!username.empty()) {
         curl_easy_setopt(curl, CURLOPT_USERNAME, username.c_str());

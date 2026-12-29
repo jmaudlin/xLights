@@ -31,6 +31,10 @@ public:
     static bool HTTPSGetFile(const std::string& s, const std::string& filename, const std::string& user = "", const std::string& password = "", int timeout = 10, std::function<bool(int)> progress = nullptr);
     static bool HTTPUploadFile(const std::string& url, const std::string& filename, const std::string& file, std::function<bool(int, std::string)> progress = nullptr, const std::string& username = "", const std::string& password = "");
 
+    // Whether the URL's host is on the local network. HTTPS certificates are
+    // only checked for hosts that are not.
+    static bool IsLocalNetworkUrl(const std::string& url);
+
     // Callback invoked during synchronous curl operations to keep the
     // caller responsive (e.g. pump the UI event loop).  The UI layer
     // should set this to something like wxYieldIfNeeded(); non-UI
@@ -82,7 +86,6 @@ public:
         std::string username;
         std::string password;
         int timeoutSeconds = 10;
-        bool disableSSLVerification = false;
         int* responseCode = nullptr;
         // Suppresses the "Adding Synchronous CURL" info log for requests that
         // are expected to happen frequently (e.g. periodic controller pings),

@@ -511,6 +511,40 @@ namespace ip_utils
         return it == webPorts.end() ? 80 : it->second;
     }
 
+    bool IsLocalNetworkHost(const std::string& host) {
+        std::string h = Lower(Trim(host));
+        if (h.size() > 2 && h.front() == '[' && h.back() == ']') {
+            h = h.substr(1, h.size() - 2);
+        }
+        if (!h.empty() && h.back() == '.') {
+            h.pop_back();
+        }
+        if (h.empty()) {
+            return false;
+        }
+
+        struct in_addr v4;
+        if (inet_pton(AF_INET, h.c_str(), &v4) == 1) {
+            const uint32_t a = ntohl(v4.s_addr);
+            return (a >> 24) == 127 || (a >> 24) == 10 || (a >> 20) == 0xAC1 || (a >> 16) == 0xC0A8 || (a >> 16) == 0xA9FE;
+        }
+
+        if (h.find(':') != std::string::npos) {
+            struct in6_addr v6;
+            if (inet_pton(AF_INET6, h.substr(0, h.find('%')).c_str(), &v6) != 1) {
+                return false;
+            }
+            const uint8_t* b = v6.s6_addr;
+            static const uint8_t LOOPBACK[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
+            return memcmp(b, LOOPBACK, sizeof(LOOPBACK)) == 0 || (b[0] & 0xFE) == 0xFC || (b[0] == 0xFE && (b[1] & 0xC0) == 0x80);
+        }
+
+        if (h.find('.') == std::string::npos) {
+            return true;
+        }
+        return h.ends_with(".local") || h.ends_with(".localhost") || h.ends_with(".lan") || h.ends_with(".home.arpa");
+    }
+
     std::string WebHost(const std::string& host, int port) {
         std::string h = IsIPv6(host) ? "[" + host + "]" : host;
         if (port > 0 && port != 80 && port <= 65535) {

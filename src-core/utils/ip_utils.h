@@ -87,6 +87,10 @@ namespace ip_utils
 
 	std::list<std::string> GetLocalIPs();
     bool IsValidLocalIP(const std::string& ip);
+    // Whether a host name or address can only be on this computer or the local
+    // network: loopback, private and link-local addresses, single-label names,
+    // and names under .local, .localhost, .lan and .home.arpa.
+    bool IsLocalNetworkHost(const std::string& host);
     bool IsInSameSubnet(const std::string& ip1, const std::string& ip2, const std::string& mask = "255.255.255.0");
     // The netmask of a local IPv4 address ("" if no interface has that address).
     std::string GetLocalIPv4Netmask(const std::string& ip);
