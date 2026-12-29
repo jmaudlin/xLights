@@ -13,6 +13,11 @@
 #include "utils/CurlManager.h"
 #include "utils/ip_utils.h"
 
+#include <spdlog/sinks/null_sink.h>
+#include <spdlog/spdlog.h>
+
+#include <string>
+
 TEST_CASE("HTTPS certificates are checked for hosts on the internet", "[curl]") {
     for (const char* url : {
              "https://api.github.com/repos/xLightsSequencer/xLights/releases",
@@ -69,4 +74,28 @@ TEST_CASE("A host that isn't an address or a name is not local", "[curl][ip_util
     CHECK_FALSE(ip_utils::IsLocalNetworkHost("."));
     CHECK_FALSE(ip_utils::IsLocalNetworkHost("::zz"));
     CHECK_FALSE(ip_utils::IsLocalNetworkHost("::ffff:8.8.8.8"));
+}
+
+// Hidden, as it needs the internet: run with "[.network]". It is the only test
+// of the platform's own certificate store (Schannel on Windows).
+TEST_CASE("Certificates are checked against the system's certificate store", "[.network]") {
+    if (!spdlog::get("curl")) {
+        spdlog::null_logger_mt("curl"); // the app registers it at startup
+    }
+    int rc = 0;
+    std::string error;
+    CurlManager::HTTPSPost("https://github.com/", "{}", "", "", "JSON", 30, {}, &rc, &error);
+    INFO("github.com: " << rc << " " << error);
+    CHECK(rc > 0);
+    CHECK(error.empty());
+
+    for (const char* url : { "https://self-signed.badssl.com/", "https://wrong.host.badssl.com/", "https://expired.badssl.com/" }) {
+        rc = 0;
+        error.clear();
+        CurlManager::HTTPSPost(url, "{}", "", "", "JSON", 30, {}, &rc, &error);
+        INFO(url << ": " << rc << " " << error);
+        CHECK(rc == 0);
+        // a site that can't be reached proves nothing
+        CHECK((error.find("certificate") != std::string::npos || error.find("SEC_E_") != std::string::npos || error.find("CERT_E_") != std::string::npos));
+    }
 }
