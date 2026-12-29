@@ -1,12 +1,21 @@
 // Checks CurlManager's HTTPS certificate handling against real sites, using the
 // platform's own certificate store. Built by .github/workflows/Fork_Certificates.yml.
 #include "utils/CurlManager.h"
+#include "utils/AppCallbacks.h"
+#include "utils/TraceLog.h"
+#include "utils/xlExceptionDescribe.h"
 
 #include <spdlog/sinks/null_sink.h>
 #include <spdlog/spdlog.h>
 
 #include <cstdio>
 #include <string>
+
+// JobPool, which ip_utils needs, calls these. Nothing here starts a job.
+void AppCallbacks::HandleUnhandledException() {}
+void AppCallbacks::SetupThreadCrashHandler() {}
+void TraceLog::ClearTraceMessages() {}
+std::string DescribeCurrentException() { return {}; }
 
 static int failures = 0;
 
