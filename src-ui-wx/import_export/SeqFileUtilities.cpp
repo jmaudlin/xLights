@@ -58,6 +58,7 @@
 #include <wx/textctrl.h>
 #include <wx/progdlg.h>
 #include <wx/filename.h>
+#include "ForkIdentity.h"
 #include "xLightsVersion.h"
 #include "utils/ShowAutosave.h"
 #include "utils/Parallel.h"
@@ -713,7 +714,7 @@ bool xLightsFrame::OpenSequence(const wxString& passed_filename, ConvertLogDialo
         } else {
             SetStatusTextWarning(wxString::FromUTF8(_fseqLoadProblem));
         }
-        SetTitle(xlights_base_name + xlights_qualifier + " - " + filename);
+        SetTitle(xlights_base_name + FORK_LABEL + xlights_qualifier + " - " + filename);
 
         // Check media compatibility with AVFoundation/AudioToolbox
         if (loaded_xml && !_renderMode && !_checkSequenceMode) {
@@ -1268,7 +1269,7 @@ bool xLightsFrame::CloseSequence()
     if (_housePreviewPanel != nullptr)
         _housePreviewPanel->Refresh();
 
-    SetTitle(xlights_base_name + xlights_qualifier + " (Ver " + GetDisplayVersionString() + ") " + xlights_build_date);
+    SetTitle(xlights_base_name + FORK_LABEL + xlights_qualifier + " (Ver " + GetDisplayVersionString() + ") " + xlights_build_date);
     UpdatePresence();
     if (_collab) {
         _collab->AfterSequenceClosed();

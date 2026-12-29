@@ -152,6 +152,7 @@
 #include "xLightsApp.h"
 #include "xLightsMain.h"
 #include "../common/xlBaseApp.h"
+#include "ForkIdentity.h"
 #include "xLightsVersion.h"
 #include "settings/XLightsConfigAdapter.h"
 #include "preferences/ToolbarLayout.h"
@@ -1730,7 +1731,7 @@ xLightsFrame::xLightsFrame(wxWindow* parent, int ab, wxWindowID id, bool renderO
 
     wxToolTip::SetAutoPop(20000); // globally set tooltips stay on screen for a long time - may not work on all platforms per wxWidgets documentation
 
-    SetTitle(xlights_base_name + xlights_qualifier + " (Ver " + GetDisplayVersionString() + ") " + xlights_build_date);
+    SetTitle(xlights_base_name + FORK_LABEL + xlights_qualifier + " (Ver " + GetDisplayVersionString() + ") " + xlights_build_date);
 
     CheckBoxLightOutput = new AUIToolbarButtonWrapper(PlayToolBar, ID_CHECKBOX_LIGHT_OUTPUT);
     ButtonPasteByTime = new AUIToolbarButtonWrapper(EditToolBar, ID_PASTE_BY_TIME);
@@ -8466,7 +8467,7 @@ void xLightsFrame::RequestReleaseList(int retriesLeft, bool canSkipUpdates, bool
 {
     // include 6 tags, first will LIKELY be the nightly, this then includes 5 to walk
     // back and find one that has the right asset for the platform
-    const std::string githubTagURL = "https://api.github.com/repos/xLightsSequencer/xLights/releases?per_page=6";
+    const std::string githubTagURL = std::string("https://api.github.com/repos/") + FORK_REPOSITORY + "/releases?per_page=6";
     spdlog::debug("Downloading {}", (const char*)githubTagURL.c_str());
 
     // Queued, not synchronous. The synchronous form pumped the UI through

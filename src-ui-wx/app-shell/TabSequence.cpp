@@ -87,6 +87,7 @@
 #include "XmlSerializer/XmlSerializer.h"
 #include "XmlSerializer/StringSerializingVisitor.h"
 
+#include "ForkIdentity.h"
 #include "xLightsVersion.h"
 #include "sequencer/TopEffectsPanel.h"
 
@@ -3212,7 +3213,7 @@ bool xLightsFrame::SaveAsSequence(const std::string& filename)
     CurrentSeqXmlFile->SetFullPath(ToStdString(oName.GetFullPath()));
     _renderCache.SetSequence(renderCacheDirectory, oName.GetName());
     const bool saved = SaveSequence();
-    SetTitle(xlights_base_name + xlights_qualifier + " - " + filename);
+    SetTitle(xlights_base_name + FORK_LABEL + xlights_qualifier + " - " + filename);
     AddToMRU(filename);
     UpdateRecentFilesList(false);
     return saved;
