@@ -15,6 +15,8 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
                                  checked, except for controllers and other devices on the local network
     -bug (jmaudlin)              Saving an old .xml sequence deleted it before the new .xsq was written, so it was lost if
                                  that save failed
+    -change (jmaudlin)           Fork: the title bar says so, the update check looks at the fork's own releases, and crash
+                                 reports are saved on this computer but not sent
     -bug (philogical)            Blur 2, and other even Blur values on narrow buffers, no longer
                                  shifts the image right and up, so those render differently (#7446)
 

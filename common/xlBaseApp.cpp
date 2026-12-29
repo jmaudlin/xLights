@@ -49,6 +49,7 @@
 #include <spdlog/fmt/std.h> // fmt formatters for std::type_info (demangled), std::error_code, std::filesystem::path
 
 #include "utils/ExternalHooks.h"
+#include "ForkIdentity.h"
 #include "xLightsVersion.h"
 #include "xlBaseApp.h"
 #include "xlStackWalker.h"
@@ -759,7 +760,9 @@ void xlCrashHandler::ProcessCrashReport(SendReportOptions sendOption)
     if ((sendOption == SendReportOptions::ALWAYS_SEND) || ((sendOption == SendReportOptions::ASK_USER_TO_SEND) && wxDebugReportPreviewStd().Show(*m_report)))
     {
         m_report->Process();
-        SendReport(m_appName, "crashUpload", *m_report, m_uploadFileName);
+        if (FORK_UPLOADS_CRASH_REPORTS) {
+            SendReport(m_appName, "crashUpload", *m_report, m_uploadFileName);
+        }
         wxMessageBox("Crash report saved to " + m_report->GetCompressedFileName());
     }
     else

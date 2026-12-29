@@ -2112,6 +2112,7 @@
     <ClInclude Include="..\src-ui-wx\CommandPaletteDialog.h" />
     <ClInclude Include="..\src-ui-wx\CommandPaletteHelper.h" />
     <ClInclude Include="..\src-ui-wx\sequencer\LRCLIBSearchDialog.h" />
+    <ClInclude Include="..\src-core\ForkIdentity.h" />
     <ClInclude Include="..\src-core\xLightsVersion.h" />
     <ClInclude Include="..\src-core\render\SequenceFile.h">
       <Filter>render</Filter>

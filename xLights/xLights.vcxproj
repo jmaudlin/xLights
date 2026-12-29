@@ -2103,6 +2103,7 @@ xcopy /Y /I "$(SolutionDir)..\resources\html\*.*" "$(TargetDir)html\"
     <ClInclude Include="..\src-core\render\HeadlessRenderContext.h" />
     <ClInclude Include="..\src-ui-wx\xLightsMain.h" />
     <ClInclude Include="..\src-ui-wx\shared\utils\xLightsTimer.h" />
+    <ClInclude Include="..\src-core\ForkIdentity.h" />
     <ClInclude Include="..\src-core\xLightsVersion.h" />
     <ClInclude Include="..\src-core\render\SequenceFile.h" />
     <ClInclude Include="..\src-ui-wx\shared\utils\xlLockButton.h" />

@@ -1968,6 +1968,7 @@
 		<Unit filename="../src-ui-wx/shared/utils/xLightsTimer.cpp" />
 		<Unit filename="../src-ui-wx/shared/utils/xLightsTimer.h" />
 		<Unit filename="../src-ui-wx/shared/utils/xlPropertyGrid.h" />
+		<Unit filename="../src-core/ForkIdentity.h" />
 		<Unit filename="../src-core/xLightsVersion.h" />
 		<Unit filename="../src-core/render/SequenceFile.cpp" />
 		<Unit filename="../src-core/render/SequenceFile.h" />
