@@ -11,6 +11,7 @@ Issue Tracker is found here: www.github.com/xLightsSequencer/xLights/issues
 XLIGHTS/NUTCRACKER RELEASE NOTES
 ---------------------------------
 2026.25  December ??, 2026
+    -bug (jmaudlin)              Sending a crash report without an internet connection crashed the crash reporter
     -bug (philogical)            Blur 2, and other even Blur values on narrow buffers, no longer
                                  shifts the image right and up, so those render differently (#7446)
 

@@ -825,11 +825,15 @@ void xlCrashHandler::SendReport(std::string const& appName, std::string const& l
     http.SetMethod("POST");
     http.SetPostBuffer("multipart/form-data; boundary=------------------------b29a7c2fe47b9481", memBuff);
     wxInputStream* is = http.GetInputStream("/" + loc + "/index.php");
+    if (is == nullptr) {
+        spdlog::error("Could not send the crash report {}: error {}.", fn.ToStdString(), (int)http.GetError());
+        http.Close();
+        return;
+    }
     char buf[1024];
-    is->Read(buf, 1024);
+    is->Read(buf, sizeof(buf));
     spdlog::debug("Sent debug log to server: {}", fn.ToStdString());
-    spdlog::debug("{}", (const char*) buf);
-    //printf("%s\n", buf);
+    spdlog::debug("{}", std::string(buf, is->LastRead()));
     delete is;
     http.Close();
 }
