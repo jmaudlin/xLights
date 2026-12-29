@@ -1,0 +1,124 @@
+name: Fork Windows Build
+
+# Builds this fork for Windows x64 from fork/main. The result is a zip that runs
+# from its own folder: upstream's installer has the same identity and folder as
+# official xLights, and its uninstaller deletes the settings they share.
+on:
+  push:
+    branches: [ fork/main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/win_CI.yml
+
+  package:
+    needs: build
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Download the build
+      uses: actions/download-artifact@v4
+      with:
+        name: xLights_Exe
+        path: xLights-Fork
+
+    - name: Trim and label
+      run: |
+        cd xLights-Fork
+        find . -maxdepth 1 -type f \( -name '*.pdb' -o -name '*.lib' -o -name '*.exp' -o -name '*.iobj' -o -name '*.ipdb' -o -name '*.map' -o -name '*.obj' \) -delete
+        cp ../License.txt ../README.txt .
+        echo "jmaudlin/xLights ${GITHUB_REF_NAME} ${GITHUB_SHA}" > FORK_BUILD.txt
+        ls -la
+        test -s xLights.exe && test -s libcurl.dll && test -d effectmetadata && test -d controllers
+
+    - name: Upload the zip
+      uses: actions/upload-artifact@v4
+      with:
+        name: xLights-Fork-windows-x64
+        path: xLights-Fork
+        retention-days: 30
+
+    - name: Read pinned test-data revision
+      id: data
+      run: echo "rev=$(tr -d '[:space:]' < tests/render/data.version)" >> "$GITHUB_OUTPUT"
+
+    - name: Check out test data
+      uses: actions/checkout@v4
+      with:
+        repository: xLightsSequencer/xLights-test-data
+        ref: ${{ steps.data.outputs.rev }}
+        path: xLights-test-data
+
+    - name: Render regression
+      timeout-minutes: 20
+      env:
+        XL_TEST_SKIP_PREFLIGHT: "1"
+      run: |
+        bash tests/render/run.sh --bin "$PWD/xLights-Fork/xLights.exe" --data "$PWD/xLights-test-data" \
+          --save results/render --junit results/render-windows-x64.xml
+
+    - name: Upload render results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: render-results
+        path: results
+        retention-days: 7
+
+  unit-tests:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 150
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    - uses: ispc/install-ispc-action@main
+      with:
+        version: 1.32.0
+
+    - uses: jakoch/install-vulkan-sdk-action@v1
+      with:
+        install_runtime: false
+        cache: true
+
+    - name: Stage the dependency bundle
+      shell: pwsh
+      run: powershell -NoProfile -ExecutionPolicy Bypass -File ci_scripts\fetch_dependencies.ps1
+
+    - name: Configure
+      shell: cmd
+      run: >
+        cmake -S . -B build-tests -G Ninja -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+        -DwxWidgets_ROOT_DIR=${{ github.workspace }}\dependencies-bundle\wxWidgets
+        -DXL_BUILD_TESTS=ON -DXL_TEST_FULL_CORE=ON
+
+    - name: Build
+      shell: cmd
+      run: cmake --build build-tests --target xlights_unit_tests --parallel 4
+
+    # Against real sites, so this is the check of the Windows certificate store.
+    - name: Certificate checks
+      shell: bash
+      run: |
+        T=$(find build-tests -name xlights_unit_tests.exe | head -1)
+        "$T" "[.network]" -s
+
+    - name: Unit tests
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: ctest --test-dir build-tests/tests/unit --output-on-failure -j 4 --timeout 300
